@@ -12,10 +12,19 @@ demo video. Everything is saved on your phone; there are no accounts.
   bench, rows, presses, pull-ups) and adds extra work for your focus. The
   rules follow ACSM and NSCA guidelines, see [SOURCES.md](SOURCES.md).
 - **Your week**: every training day, sets × reps, rest times and tips.
-- **Today**: today's workout (or a rest day and what's next).
+- **Today**: today's workout. Tap each set as you finish it; a rest timer
+  starts on its own (rest times come from the plan). "Finish workout" marks
+  the day as trained. On a rest day you can choose to do the next workout early.
 - **Watch demo**: every exercise opens a how-to video.
+- **Progress**: a heat map of the days you trained, sessions this week, week
+  streak, and a weekly body-weight log with a chart (one weigh-in per week;
+  logging again the same week replaces it).
 
-Coming next: logging workouts, weekly body-weight chart, training-day heat map.
+## Try it without installing anything
+
+`node scripts/build-web-preview.mjs` builds the whole app as one HTML file
+(`dist-preview/index.html`) that runs in any phone browser. Data is saved in
+that browser.
 
 ## Try it on your phone
 
@@ -41,4 +50,5 @@ npm run check-videos  # make sure every demo video still exists
 - `src/app/` — screens (Expo Router)
 - `src/lib/planEngine.ts` — quiz answers → weekly plan
 - `src/lib/exercises.ts`, `src/lib/videos.ts` — exercise library and demo videos
+- `src/lib/workoutLog.ts`, `src/lib/bodyweight.ts` — workout log, heat map, streaks, weigh-ins (tested in `progress.test.ts`)
 - `src/lib/storage.ts` — on-device storage (AsyncStorage)

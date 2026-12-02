@@ -1,4 +1,5 @@
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Link } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { getExercise } from '../lib/exercises';
 import type { PlannedExercise } from '../lib/types';
@@ -11,12 +12,22 @@ function formatRest(seconds: number): string {
   return s ? `${m}:${String(s).padStart(2, '0')} rest` : `${m} min rest`;
 }
 
-export function ExerciseCard({ item, index }: { item: PlannedExercise; index: number }) {
+interface Props {
+  item: PlannedExercise;
+  index: number;
+  /** When given, the card shows one tappable bubble per set (today's workout). */
+  setsDone?: number;
+  onTapSet?: (setIndex: number) => void;
+}
+
+export function ExerciseCard({ item, index, setsDone, onTapSet }: Props) {
   const ex = getExercise(item.exerciseId);
+  const tracking = onTapSet !== undefined;
+  const allDone = tracking && (setsDone ?? 0) >= item.sets;
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, allDone && styles.cardDone]}>
       <View style={styles.header}>
-        <Text style={styles.index}>{index + 1}</Text>
+        <Text style={[styles.index, allDone && styles.indexDone]}>{allDone ? '✓' : index + 1}</Text>
         <View style={{ flex: 1 }}>
           <Text style={styles.name}>{item.name}</Text>
           <Text style={styles.prescription}>
@@ -30,18 +41,41 @@ export function ExerciseCard({ item, index }: { item: PlannedExercise; index: nu
         )}
       </View>
       <Text style={styles.cue}>{item.cue}</Text>
-      <Pressable
-        accessibilityRole="link"
-        accessibilityLabel={`Watch how to do ${item.name}`}
-        onPress={() => Linking.openURL(ex.videoUrl)}
-        style={({ pressed }) => [styles.videoButton, pressed && { opacity: 0.7 }]}
-      >
-        <Text style={styles.videoIcon}>▶</Text>
-        <Text style={styles.videoText}>Watch demo</Text>
-        <Text style={styles.videoChannel} numberOfLines={1}>
-          {ex.videoChannel}
-        </Text>
-      </Pressable>
+      {tracking && (
+        <View style={styles.sets}>
+          {Array.from({ length: item.sets }, (_, i) => {
+            const done = i < (setsDone ?? 0);
+            return (
+              <Pressable
+                key={i}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: done }}
+                accessibilityLabel={`${item.name} set ${i + 1}`}
+                hitSlop={4}
+                onPress={() => onTapSet?.(i)}
+                style={({ pressed }) => [styles.set, done && styles.setDone, pressed && { opacity: 0.6 }]}
+              >
+                <Text style={[styles.setLabel, done && styles.setLabelDone]}>{done ? '✓' : `Set ${i + 1}`}</Text>
+                {!done && <Text style={styles.setReps}>{item.reps}</Text>}
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+      {/* A real link (an <a> tag on the web), so it opens YouTube everywhere. */}
+      <Link href={ex.videoUrl as `${string}:${string}`} target="_blank" asChild>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={`Watch how to do ${item.name}`}
+          style={({ pressed }) => [styles.videoButton, pressed && { opacity: 0.7 }]}
+        >
+          <Text style={styles.videoIcon}>▶</Text>
+          <Text style={styles.videoText}>Watch demo</Text>
+          <Text style={styles.videoChannel} numberOfLines={1}>
+            {ex.videoChannel}
+          </Text>
+        </Pressable>
+      </Link>
     </View>
   );
 }
@@ -55,6 +89,23 @@ const styles = StyleSheet.create({
     padding: space.lg,
     gap: space.sm,
   },
+  cardDone: { borderColor: colors.successMid },
+  indexDone: { backgroundColor: colors.successSoft, color: colors.success },
+  sets: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.xs },
+  set: {
+    minWidth: 64,
+    minHeight: 48,
+    borderRadius: radius.sm,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: space.sm,
+  },
+  setDone: { backgroundColor: colors.success, borderColor: colors.success },
+  setLabel: { fontSize: 14, fontWeight: '700', color: colors.text },
+  setLabelDone: { color: '#FFFFFF', fontSize: 18 },
+  setReps: { fontSize: 11, color: colors.muted, marginTop: 1 },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
   index: {
     width: 26,

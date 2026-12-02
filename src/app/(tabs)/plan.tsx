@@ -2,10 +2,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { ExerciseCard } from '../components/ExerciseCard';
-import { describeAnswers, isoWeekday } from '../lib/planEngine';
-import { useProfile } from '../state/ProfileContext';
-import { colors, radius, space } from '../theme';
+import { ExerciseCard } from '../../components/ExerciseCard';
+import { describeAnswers, isoWeekday } from '../../lib/planEngine';
+import { useProfile } from '../../state/ProfileContext';
+import { colors, radius, space } from '../../theme';
 
 const WEEKDAY_NAMES = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -73,7 +73,7 @@ export default function PlanScreen() {
         injury or health condition, check with a physio or doctor first.
       </Text>
 
-      <Pressable style={styles.primaryButton} onPress={() => router.replace('/today')}>
+      <Pressable style={styles.primaryButton} onPress={() => router.navigate('/today')}>
         <Text style={styles.primaryText}>Go to today's workout</Text>
       </Pressable>
       <Pressable

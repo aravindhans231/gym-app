@@ -11,6 +11,10 @@ export const colors = {
   focus: '#C2410C',
   focusSoft: '#FFF1E8',
   video: '#D92D20',
+  success: '#15803D',
+  successSoft: '#DCFCE7',
+  successMid: '#86EFAC',
+  heatEmpty: '#EBEDF0',
 };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
