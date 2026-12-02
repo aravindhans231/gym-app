@@ -1,0 +1,133 @@
+// Run with: npm test  (uses Node's built-in test runner, no extra packages)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { generatePlan, nextWorkout, workoutForDate, WEEKDAY_PATTERNS } from './planEngine.ts';
+import { EXERCISES } from './exercises.ts';
+import type { DaysPerWeek, Experience, Focus, Muscle, QuizAnswers, WeeklyPlan } from './types.ts';
+
+const EXPERIENCES: Experience[] = ['beginner', 'intermediate', 'experienced'];
+const DAYS: DaysPerWeek[] = [2, 3, 4, 5, 6];
+const FOCUSES: Focus[] = ['overall', 'arms', 'chest', 'back', 'shoulders', 'legs', 'glutes'];
+const MAJOR: Muscle[] = ['chest', 'back', 'shoulders', 'quads', 'hamstrings'];
+
+function allAnswers(): QuizAnswers[] {
+  const out: QuizAnswers[] = [];
+  for (const experience of EXPERIENCES)
+    for (const daysPerWeek of DAYS) for (const focus of FOCUSES) out.push({ experience, daysPerWeek, focus });
+  return out;
+}
+
+/** Direct weekly sets where the muscle is the exercise's main target. */
+function weeklySets(plan: WeeklyPlan, muscle: Muscle): number {
+  return plan.days.flatMap((d) => d.exercises).filter((e) => e.primary === muscle).reduce((n, e) => n + e.sets, 0);
+}
+
+function daysTraining(plan: WeeklyPlan, muscle: Muscle): number {
+  return plan.days.filter((d) =>
+    d.exercises.some((e) => e.primary === muscle || EXERCISES[e.exerciseId].secondary.includes(muscle)),
+  ).length;
+}
+
+test('every combination produces a valid plan', () => {
+  for (const a of allAnswers()) {
+    const plan = generatePlan(a);
+    const label = JSON.stringify(a);
+    assert.equal(plan.days.length, a.daysPerWeek, label);
+    assert.deepEqual(plan.days.map((d) => d.weekday), WEEKDAY_PATTERNS[a.daysPerWeek], label);
+    for (const day of plan.days) {
+      assert.ok(day.exercises.length >= 5 && day.exercises.length <= 9, `${label} ${day.title} has ${day.exercises.length}`);
+      const ids = day.exercises.map((e) => e.exerciseId);
+      assert.equal(new Set(ids).size, ids.length, `${label} ${day.title} repeats an exercise`);
+      // [ACSM-2009] the day starts with a multi-joint lift.
+      assert.equal(day.exercises[0].kind, 'compound', `${label} ${day.title} should start with a compound lift`);
+      for (const e of day.exercises) {
+        assert.ok(EXERCISES[e.exerciseId], `unknown exercise ${e.exerciseId}`);
+        assert.ok(e.sets >= 2 && e.sets <= 5, `${label} ${e.name} sets ${e.sets}`);
+      }
+    }
+  }
+});
+
+test('compound lifts come before isolation work within a day', () => {
+  for (const a of allAnswers()) {
+    for (const day of generatePlan(a).days) {
+      const kinds = day.exercises.map((e) => e.kind);
+      const firstIso = kinds.indexOf('isolation');
+      if (firstIso === -1) continue;
+      assert.ok(!kinds.slice(firstIso).includes('compound'), `${JSON.stringify(a)} ${day.title}: ${kinds.join(',')}`);
+    }
+  }
+});
+
+test('every major muscle group is trained at least twice a week [ACSM-2026]', () => {
+  for (const a of allAnswers()) {
+    const plan = generatePlan(a);
+    for (const m of MAJOR) {
+      assert.ok(daysTraining(plan, m) >= 2, `${JSON.stringify(a)}: ${m} on ${daysTraining(plan, m)} days`);
+    }
+  }
+});
+
+test('beginners get basics: 8–12 reps on compound lifts and no barbell deadlift', () => {
+  for (const a of allAnswers().filter((x) => x.experience === 'beginner')) {
+    for (const e of generatePlan(a).days.flatMap((d) => d.exercises)) {
+      if (e.kind === 'compound' && !/As many/.test(e.reps)) assert.equal(e.reps, '8–12');
+      assert.notEqual(e.exerciseId, 'deadlift');
+      assert.notEqual(e.exerciseId, 'back-squat');
+    }
+  }
+});
+
+test('a focus adds volume for that area compared with "overall"', () => {
+  const focusMuscle: Record<Exclude<Focus, 'overall'>, Muscle> = {
+    arms: 'biceps',
+    chest: 'chest',
+    back: 'back',
+    shoulders: 'shoulders',
+    legs: 'quads',
+    glutes: 'glutes',
+  };
+  for (const experience of EXPERIENCES)
+    for (const daysPerWeek of DAYS)
+      for (const [focus, muscle] of Object.entries(focusMuscle) as [Exclude<Focus, 'overall'>, Muscle][]) {
+        const base = weeklySets(generatePlan({ experience, daysPerWeek, focus: 'overall' }), muscle);
+        const focused = generatePlan({ experience, daysPerWeek, focus });
+        const sets = weeklySets(focused, muscle);
+        assert.ok(sets > base, `${experience} ${daysPerWeek}d ${focus}: ${sets} vs ${base}`);
+        // [ACSM-2026] ≥10 sets/week for hypertrophy in the focus area, for anyone past the beginner stage.
+        if (experience !== 'beginner') {
+          assert.ok(sets >= 10, `${experience} ${daysPerWeek}d ${focus}: only ${sets} sets of ${muscle}`);
+        }
+        assert.ok(focused.days.some((d) => d.exercises.some((e) => e.isFocus)));
+      }
+});
+
+test('overall plans mark nothing as focus', () => {
+  for (const a of allAnswers().filter((x) => x.focus === 'overall')) {
+    assert.ok(generatePlan(a).days.every((d) => d.exercises.every((e) => !e.isFocus)));
+  }
+});
+
+test('today and next workout lookups', () => {
+  const plan = generatePlan({ experience: 'beginner', daysPerWeek: 3, focus: 'arms' });
+  const monday = new Date(2026, 11, 7); // Mon 7 Dec 2026
+  const tuesday = new Date(2026, 11, 8);
+  const saturday = new Date(2026, 11, 12);
+  assert.equal(workoutForDate(plan, monday)?.id, 'day-1');
+  assert.equal(workoutForDate(plan, tuesday), null);
+  assert.deepEqual(
+    { id: nextWorkout(plan, tuesday)?.day.id, away: nextWorkout(plan, tuesday)?.daysAway },
+    { id: 'day-2', away: 1 },
+  );
+  assert.deepEqual(
+    { id: nextWorkout(plan, saturday)?.day.id, away: nextWorkout(plan, saturday)?.daysAway },
+    { id: 'day-1', away: 2 },
+  );
+});
+
+test('every exercise has a demo video', () => {
+  for (const e of Object.values(EXERCISES)) {
+    assert.match(e.videoUrl, /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/, e.id);
+  }
+});
