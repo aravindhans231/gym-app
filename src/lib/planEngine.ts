@@ -1,5 +1,6 @@
 import { getExercise } from './exercises.ts';
 import type {
+  DayRegion,
   Experience,
   Focus,
   Muscle,
@@ -89,7 +90,7 @@ const PATTERNS: Record<Pattern, PatternOptions> = {
   core: { standard: ['plank', 'hanging-knee-raise', 'cable-crunch'] },
 };
 
-type Region = 'full' | 'upper' | 'lower' | 'push' | 'pull' | 'legs';
+type Region = DayRegion;
 
 interface Slot {
   pattern: Pattern;
@@ -181,20 +182,28 @@ interface SplitDay {
 interface Split {
   name: string;
   days: SplitDay[];
+  /** Weekday for each entry of `days` (same order). */
+  weekdays: Weekday[];
 }
 
 function chooseSplit(days: QuizAnswers['daysPerWeek']): Split {
   switch (days) {
     case 2:
-      return { name: 'Full body', days: [{ template: 'fullA' }, { template: 'fullB' }] };
+      return { name: 'Full body', days: [{ template: 'fullA' }, { template: 'fullB' }], weekdays: [1, 4] };
     case 3:
       // Push/pull/legs on 3 days only trains each muscle once a week, below the
       // 2x/week minimum in [ACSM-2026], so everyone gets full body here.
-      return { name: 'Full body', days: [{ template: 'fullA' }, { template: 'fullB' }, { template: 'fullC' }] };
+      return {
+        name: 'Full body',
+        days: [{ template: 'fullA' }, { template: 'fullB' }, { template: 'fullC' }],
+        weekdays: [1, 3, 5],
+      };
     case 4:
       return {
         name: 'Upper / Lower',
         days: [{ template: 'upperA' }, { template: 'lowerA' }, { template: 'upperB' }, { template: 'lowerB' }],
+        // Mon upper, Tue lower, Thu lower (leg day), Fri upper.
+        weekdays: [1, 2, 5, 4],
       };
     case 5:
       return {
@@ -206,6 +215,8 @@ function chooseSplit(days: QuizAnswers['daysPerWeek']): Split {
           { template: 'pull', variantOffset: 1 },
           { template: 'legs', variantOffset: 1 },
         ],
+        // Mon upper, Tue lower, Wed push, Thu legs (leg day), Sat pull.
+        weekdays: [1, 2, 3, 6, 4],
       };
     case 6:
       return {
@@ -218,17 +229,23 @@ function chooseSplit(days: QuizAnswers['daysPerWeek']): Split {
           { template: 'pull', variantOffset: 1, titleSuffix: ' B' },
           { template: 'legs', variantOffset: 1, titleSuffix: ' B' },
         ],
+        // Saturday is the rest day: Mon legs, Tue push, Wed pull, Thu legs (leg day), Fri push, Sun pull.
+        weekdays: [2, 3, 4, 5, 7, 1],
       };
   }
 }
 
-/** Training days spread across the week with rest days in between where possible. */
+/**
+ * Training days spread across the week with rest days in between where possible.
+ * Where the split has a leg day, it falls on Thursday by default (the person
+ * can move any session to another day later; see moveDay()).
+ */
 export const WEEKDAY_PATTERNS: Record<QuizAnswers['daysPerWeek'], Weekday[]> = {
   2: [1, 4], // Mon, Thu
   3: [1, 3, 5], // Mon, Wed, Fri
   4: [1, 2, 4, 5], // Mon, Tue, Thu, Fri
-  5: [1, 2, 3, 5, 6], // Mon, Tue, Wed, Fri, Sat
-  6: [1, 2, 3, 4, 5, 6], // Mon–Sat
+  5: [1, 2, 3, 4, 6], // Mon, Tue, Wed, Thu, Sat
+  6: [1, 2, 3, 4, 5, 7], // Sun–Fri, Saturday off
 };
 
 /** How many base exercises a day gets before focus extras. */
@@ -416,6 +433,7 @@ function buildDay(
     weekday,
     title: template.title + (splitDay.titleSuffix ?? ''),
     subtitle: template.subtitle,
+    region: template.region,
     exercises,
   };
 }
@@ -440,8 +458,9 @@ const EXPERIENCE_LABEL: Record<Experience, string> = {
 
 export function generatePlan(answers: QuizAnswers): WeeklyPlan {
   const split = chooseSplit(answers.daysPerWeek);
-  const weekdays = WEEKDAY_PATTERNS[answers.daysPerWeek];
-  const days = split.days.map((d, i) => buildDay(d, i, weekdays[i], answers));
+  const days = split.days
+    .map((d, i) => buildDay(d, i, split.weekdays[i], answers))
+    .sort((a, b) => a.weekday - b.weekday);
 
   const focusLabel = FOCUS_RULES[answers.focus].label;
   const summary =
@@ -453,8 +472,16 @@ export function generatePlan(answers: QuizAnswers): WeeklyPlan {
   if (answers.experience === 'beginner') {
     notes.push('Start light for the first two weeks while you learn each movement.');
     if (answers.daysPerWeek >= 5) {
-      notes.push('5–6 days is a lot when you are starting out. If you feel run down, drop to 3–4 days.');
+      // [ACSM-2009] novices: 2–3 days a week.
+      notes.push(
+        `${answers.daysPerWeek} days is a lot when you are starting out: guidelines suggest 2–3 days for beginners. Each muscle still gets 2+ days of rest between sessions, but if you feel run down or sore for days, drop to 3–4 days.`,
+      );
     }
+  } else if (answers.daysPerWeek === 6) {
+    // [ACSM-2009] suggests 3–4 days for intermediate and 4–5 for advanced lifters.
+    notes.push(
+      '6 days is more than the 4–5 days guidelines suggest even for experienced lifters. Each muscle still gets about 72 hours between sessions, but if you feel run down or your lifts stall, drop to 4–5 days.',
+    );
   }
   if (answers.focus !== 'overall') {
     const extraSets = days
@@ -499,4 +526,100 @@ export function nextWorkout(plan: WeeklyPlan, date: Date): { day: WorkoutDay; da
     if (day) return { day, daysAway: i };
   }
   return null;
+}
+
+/** Best guess of the body area for plans saved before `region` was stored. */
+export function dayRegion(day: WorkoutDay): DayRegion {
+  if (day.region) return day.region;
+  const t = day.title.toLowerCase();
+  if (t.startsWith('full')) return 'full';
+  if (t.startsWith('upper')) return 'upper';
+  if (t.startsWith('lower')) return 'lower';
+  if (t.startsWith('push')) return 'push';
+  if (t.startsWith('pull')) return 'pull';
+  if (t.startsWith('legs')) return 'legs';
+  return 'full';
+}
+
+export function isLegDay(day: WorkoutDay): boolean {
+  const r = dayRegion(day);
+  return r === 'lower' || r === 'legs';
+}
+
+const UPPER: DayRegion[] = ['upper', 'push', 'pull'];
+const LOWER: DayRegion[] = ['lower', 'legs'];
+
+/** True when two sessions load the same main muscles. */
+function sameMuscles(a: DayRegion, b: DayRegion): boolean {
+  if (a === 'full' || b === 'full') return true;
+  if (LOWER.includes(a) && LOWER.includes(b)) return true;
+  if (a === b) return true;
+  // An upper day overlaps both push and pull days; push and pull barely overlap.
+  return (a === 'upper' && UPPER.includes(b)) || (b === 'upper' && UPPER.includes(a));
+}
+
+/**
+ * Moves a session to another weekday. If another session is already on that
+ * day, the two swap. Returns a new plan with days sorted Monday first.
+ */
+export function moveDay(plan: WeeklyPlan, dayId: string, weekday: Weekday): WeeklyPlan {
+  const moving = plan.days.find((d) => d.id === dayId);
+  if (!moving || moving.weekday === weekday) return plan;
+  const from = moving.weekday;
+  const days = plan.days
+    .map((d) => {
+      if (d.id === dayId) return { ...d, weekday };
+      if (d.weekday === weekday) return { ...d, weekday: from };
+      return d;
+    })
+    .sort((a, b) => a.weekday - b.weekday);
+  return { ...plan, days };
+}
+
+/**
+ * Pairs of sessions that train the same muscles on back-to-back days
+ * (Sunday -> Monday counts too). Muscles need about 48 hours between hard
+ * sessions [ACSM-2011], so the Week screen warns about these.
+ */
+export function backToBackConflicts(plan: WeeklyPlan): { first: WorkoutDay; second: WorkoutDay }[] {
+  const out: { first: WorkoutDay; second: WorkoutDay }[] = [];
+  for (const first of plan.days) {
+    const nextWd = ((first.weekday % 7) + 1) as Weekday;
+    const second = plan.days.find((d) => d.weekday === nextWd);
+    if (second && plan.days.length < 7 && sameMuscles(dayRegion(first), dayRegion(second))) out.push({ first, second });
+  }
+  return out;
+}
+
+/** Default weekdays from earlier versions of the app (by day index, day-1 first). */
+const OLD_DEFAULT_WEEKDAYS: Record<QuizAnswers['daysPerWeek'], Weekday[][]> = {
+  2: [],
+  3: [],
+  4: [[1, 2, 4, 5]],
+  5: [[1, 2, 3, 5, 6]],
+  6: [
+    [1, 2, 3, 4, 5, 6],
+    [2, 3, 4, 5, 6, 1], // leg day Thursday but rest on Sunday
+  ],
+};
+
+/**
+ * Plans saved with the old default days (nobody moved anything) get the new
+ * defaults: leg day on Thursday, and Saturday off in the 6-day plan. Plans the
+ * person rearranged themselves are left alone.
+ */
+export function migrateWeekdays(plan: WeeklyPlan, answers: QuizAnswers): WeeklyPlan {
+  const byIndex = (id: string) => Number(id.replace('day-', '')) - 1;
+  const untouched = OLD_DEFAULT_WEEKDAYS[answers.daysPerWeek].some(
+    (old) => plan.days.length === old.length && plan.days.every((d) => old[byIndex(d.id)] === d.weekday),
+  );
+  if (!untouched) return plan;
+  const fresh = generatePlan(answers);
+  const days = plan.days
+    .map((d) => {
+      const f = fresh.days.find((x) => x.id === d.id);
+      return f ? { ...d, weekday: f.weekday, region: f.region } : d;
+    })
+    .sort((a, b) => a.weekday - b.weekday);
+  return { ...plan, days };
 }

@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { generatePlan } from '../lib/planEngine';
+import { generatePlan, moveDay as moveDayInPlan } from '../lib/planEngine';
 import { clearProfile, loadProfile, saveProfile } from '../lib/storage';
-import type { Profile, QuizAnswers } from '../lib/types';
+import type { Profile, QuizAnswers, Weekday } from '../lib/types';
 
 interface ProfileState {
   loading: boolean;
@@ -10,6 +10,8 @@ interface ProfileState {
   /** Builds a plan from quiz answers, saves it on the phone and returns it. */
   createPlan: (answers: QuizAnswers) => Promise<Profile>;
   reset: () => Promise<void>;
+  /** Moves a session to another weekday (swapping if that day is taken) and saves. */
+  moveDay: (dayId: string, weekday: Weekday) => void;
 }
 
 const ProfileContext = createContext<ProfileState | null>(null);
@@ -36,7 +38,19 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     setProfile(null);
   }, []);
 
-  const value = useMemo(() => ({ loading, profile, createPlan, reset }), [loading, profile, createPlan, reset]);
+  const moveDay = useCallback((dayId: string, weekday: Weekday) => {
+    setProfile((p) => {
+      if (!p) return p;
+      const next = { ...p, plan: moveDayInPlan(p.plan, dayId, weekday) };
+      saveProfile(next).catch(() => {});
+      return next;
+    });
+  }, []);
+
+  const value = useMemo(
+    () => ({ loading, profile, createPlan, reset, moveDay }),
+    [loading, profile, createPlan, reset, moveDay],
+  );
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
 }
 

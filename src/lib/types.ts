@@ -57,12 +57,17 @@ export interface PlannedExercise {
 /** 1 = Monday ... 7 = Sunday (ISO weekday). */
 export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
+/** Which body area a session trains. Used to keep sessions for the same muscles off back-to-back days. */
+export type DayRegion = 'full' | 'upper' | 'lower' | 'push' | 'pull' | 'legs';
+
 export interface WorkoutDay {
   /** Stable id inside a plan, e.g. "day-1". Used later to log completed sessions. */
   id: string;
   weekday: Weekday;
   title: string;
   subtitle: string;
+  /** Missing on plans saved before this field existed; see dayRegion(). */
+  region?: DayRegion;
   exercises: PlannedExercise[];
 }
 

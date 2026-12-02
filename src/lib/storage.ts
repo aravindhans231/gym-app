@@ -1,13 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import type { WeighIn } from './bodyweight';
+import { migrateWeekdays } from './planEngine';
 import type { Profile } from './types';
+import type { WorkoutLog } from './workoutLog';
 
 // Everything is stored on the phone only. Keys are versioned so the data
 // shape can change later without breaking old installs.
 export const STORAGE_KEYS = {
   profile: 'gymapp/profile/v1',
-  // Reserved for later steps:
-  workoutLog: 'gymapp/workout-log/v1', // completed sessions (heat map)
+  workoutLog: 'gymapp/workout-log/v1', // sets ticked and finished sessions (heat map)
   bodyweight: 'gymapp/bodyweight/v1', // weekly weigh-ins (chart)
 } as const;
 
@@ -21,14 +23,19 @@ async function readJson<T>(key: string): Promise<T | null> {
 }
 
 async function writeJson(key: string, value: unknown): Promise<void> {
-  await AsyncStorage.setItem(key, JSON.stringify(value));
+  try {
+    await AsyncStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Storage can be unavailable (e.g. a private browser tab on the web
+    // preview). The app keeps working for this session; nothing is saved.
+  }
 }
 
 export async function loadProfile(): Promise<Profile | null> {
   const p = await readJson<Profile>(STORAGE_KEYS.profile);
   // Ignore anything saved in a shape this version doesn't understand.
   if (!p || p.plan?.version !== 1) return null;
-  return p;
+  return { ...p, plan: migrateWeekdays(p.plan, p.answers) };
 }
 
 export function saveProfile(profile: Profile): Promise<void> {
@@ -37,4 +44,22 @@ export function saveProfile(profile: Profile): Promise<void> {
 
 export function clearProfile(): Promise<void> {
   return AsyncStorage.removeItem(STORAGE_KEYS.profile);
+}
+
+export async function loadWorkoutLog(): Promise<WorkoutLog> {
+  const log = await readJson<WorkoutLog>(STORAGE_KEYS.workoutLog);
+  return log && typeof log === 'object' && !Array.isArray(log) ? log : {};
+}
+
+export function saveWorkoutLog(log: WorkoutLog): Promise<void> {
+  return writeJson(STORAGE_KEYS.workoutLog, log);
+}
+
+export async function loadWeighIns(): Promise<WeighIn[]> {
+  const list = await readJson<WeighIn[]>(STORAGE_KEYS.bodyweight);
+  return Array.isArray(list) ? list.filter((e) => typeof e?.kg === 'number' && typeof e?.week === 'string') : [];
+}
+
+export function saveWeighIns(list: WeighIn[]): Promise<void> {
+  return writeJson(STORAGE_KEYS.bodyweight, list);
 }
