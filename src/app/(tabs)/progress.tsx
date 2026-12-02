@@ -3,8 +3,9 @@ import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } fr
 
 import { Heatmap } from '../../components/Heatmap';
 import { WeightChart } from '../../components/WeightChart';
+import { isMissed } from '../../lib/catchUp';
 import { formatChange, parseKg, summarize, thisWeeksEntry } from '../../lib/bodyweight';
-import { shortDate } from '../../lib/dates';
+import { dateKey, shortDate } from '../../lib/dates';
 import { totalTrained, trainedInWeek, weekStreak } from '../../lib/workoutLog';
 import { useProfile } from '../../state/ProfileContext';
 import { useToday, useTraining } from '../../state/TrainingContext';
@@ -48,9 +49,13 @@ export default function Progress() {
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Training days</Text>
-        <Text style={styles.cardSub}>Each square is a day. Finish a workout to fill it in.</Text>
+        <Text style={styles.cardSub}>Each square is a day. Finish a workout to fill it in. Planned days you didn’t train show as missed, even if you caught up later.</Text>
         <View style={{ marginTop: space.md }}>
-          <Heatmap log={log} today={now} />
+          <Heatmap
+            log={log}
+            today={now}
+            missed={(k) => isMissed(profile.plan, dateKey(new Date(profile.createdAt)), log, k, dateKey(now))}
+          />
         </View>
       </View>
 

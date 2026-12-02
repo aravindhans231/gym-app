@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { logWeighIn, removeWeighIn, type WeighIn } from '../lib/bodyweight';
 import { dateKey, type DateKey } from '../lib/dates';
-import { loadWeighIns, loadWorkoutLog, saveWeighIns, saveWorkoutLog } from '../lib/storage';
+import type { Dismissed } from '../lib/catchUp';
+import { loadDismissed, loadWeighIns, loadWorkoutLog, saveDismissed, saveWeighIns, saveWorkoutLog } from '../lib/storage';
 import type { WorkoutDay } from '../lib/types';
 import { finishSession, reopenSession, tapSet, type WorkoutLog } from '../lib/workoutLog';
 
@@ -10,6 +11,9 @@ interface TrainingState {
   loading: boolean;
   log: WorkoutLog;
   weighIns: WeighIn[];
+  /** Missed workouts the person chose to skip instead of catching up. */
+  dismissed: Dismissed;
+  skipCatchUp: (date: DateKey) => void;
   tapSet: (date: DateKey, day: WorkoutDay, exerciseId: string, index: number) => void;
   finish: (date: DateKey, day: WorkoutDay) => void;
   reopen: (date: DateKey) => void;
@@ -25,13 +29,15 @@ export function TrainingProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [log, setLog] = useState<WorkoutLog>({});
   const [weighIns, setWeighIns] = useState<WeighIn[]>([]);
+  const [dismissed, setDismissed] = useState<Dismissed>({});
   const loaded = useRef(false);
 
   useEffect(() => {
-    Promise.all([loadWorkoutLog(), loadWeighIns()])
-      .then(([l, w]) => {
+    Promise.all([loadWorkoutLog(), loadWeighIns(), loadDismissed()])
+      .then(([l, w, d]) => {
         setLog(l);
         setWeighIns(w);
+        setDismissed(d);
       })
       .finally(() => {
         loaded.current = true;
@@ -47,11 +53,17 @@ export function TrainingProvider({ children }: { children: ReactNode }) {
     if (loaded.current) saveWeighIns(weighIns).catch(() => {});
   }, [weighIns]);
 
+  useEffect(() => {
+    if (loaded.current) saveDismissed(dismissed).catch(() => {});
+  }, [dismissed]);
+
   const value = useMemo<TrainingState>(
     () => ({
       loading,
       log,
       weighIns,
+      dismissed,
+      skipCatchUp: (date) => setDismissed((d) => ({ ...d, [date]: true })),
       tapSet: (date, day, exerciseId, index) => setLog((l) => tapSet(l, date, day, exerciseId, index)),
       finish: (date, day) => setLog((l) => finishSession(l, date, day, new Date())),
       reopen: (date) => setLog((l) => reopenSession(l, date)),
@@ -61,7 +73,7 @@ export function TrainingProvider({ children }: { children: ReactNode }) {
       },
       deleteWeighIn: (week) => setWeighIns((w) => removeWeighIn(w, week)),
     }),
-    [loading, log, weighIns],
+    [loading, log, weighIns, dismissed],
   );
 
   return <TrainingContext.Provider value={value}>{children}</TrainingContext.Provider>;

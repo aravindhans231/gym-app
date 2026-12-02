@@ -6,7 +6,8 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { ExerciseCard } from '../../components/ExerciseCard';
 import { WeekStrip } from '../../components/WeekStrip';
 import { thisWeeksEntry } from '../../lib/bodyweight';
-import { dateKey } from '../../lib/dates';
+import { canOfferToday, findCatchUp, recoveryWarning } from '../../lib/catchUp';
+import { dateKey, fromKey } from '../../lib/dates';
 import { nextWorkout, workoutForDate } from '../../lib/planEngine';
 import type { WorkoutDay } from '../../lib/types';
 import { sessionFor, setsDone } from '../../lib/workoutLog';
@@ -64,6 +65,33 @@ export default function Today() {
   const upcoming = nextWorkout(plan, now);
   const dateLabel = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
   const needsWeighIn = !thisWeeksEntry(training.weighIns, now);
+  const startKey = dateKey(new Date(profile.createdAt));
+  const catchUp =
+    !overrideId && canOfferToday(training.log, now)
+      ? findCatchUp(plan, startKey, training.log, training.dismissed, now)
+      : null;
+  const missedOn = catchUp ? WEEKDAY_NAMES[fromKey(catchUp.date).getDay() || 7] : '';
+  const catchUpWarning = catchUp ? recoveryWarning(plan, startKey, training.log, now, catchUp.day) : null;
+
+  const catchUpCard = catchUp && (
+    <View style={styles.catchUp}>
+      <Text style={styles.catchUpLabel}>Catch up</Text>
+      <Text style={styles.nextTitle}>{catchUp.day.title}</Text>
+      <Text style={styles.subtitle}>
+        You missed this on {missedOn}. Do it today{scheduled ? ` instead of ${scheduled.title}` : ''}, or skip it and
+        carry on with the plan.
+      </Text>
+      {catchUpWarning && <Text style={styles.warnText}>{catchUpWarning}</Text>}
+      <View style={styles.catchUpButtons}>
+        <Pressable style={[styles.secondaryButton, styles.catchUpDo]} onPress={() => setOverrideId(catchUp.day.id)}>
+          <Text style={[styles.secondaryText, { color: colors.primaryText }]}>Do it today</Text>
+        </Pressable>
+        <Pressable style={[styles.secondaryButton, styles.catchUpSkip]} onPress={() => training.skipCatchUp(catchUp.date)}>
+          <Text style={[styles.secondaryText, { color: colors.muted }]}>Skip it</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
 
   const weighInNudge = needsWeighIn && (
     <Pressable style={styles.nudge} onPress={() => router.push('/progress')}>
@@ -76,7 +104,8 @@ export default function Today() {
     return (
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.date}>{dateLabel}</Text>
-        <WeekStrip plan={plan} log={training.log} today={now} />
+        <WeekStrip plan={plan} log={training.log} today={now} startKey={startKey} />
+        {catchUpCard}
         <Text style={styles.title}>Rest day</Text>
         <Text style={styles.subtitle}>
           Muscles recover and get stronger between sessions, so rest days are part of the plan. A walk or some light
@@ -105,20 +134,33 @@ export default function Today() {
   const done = setsDone(session);
   const finished = Boolean(session?.completedAt);
   const pct = total ? done / total : 0;
+  const offPlan = day.id !== scheduled?.id;
+  const offPlanWarning = offPlan && !finished ? recoveryWarning(plan, startKey, training.log, now, day) : null;
 
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={[styles.content, rest && { paddingBottom: 120 }]}>
         <Text style={styles.date}>{dateLabel}</Text>
-        <WeekStrip plan={plan} log={training.log} today={now} />
-        <Text style={styles.title}>{day.title}</Text>
+        <WeekStrip plan={plan} log={training.log} today={now} startKey={startKey} />
+        {catchUpCard}
+        {offPlan && (
+          <Text style={styles.offPlanLabel}>
+            {!scheduled && upcoming?.day.id === day.id ? 'Next workout, done early' : 'Catch-up workout'}
+          </Text>
+        )}
+        <Text style={[styles.title, offPlan && { marginTop: space.xs }]}>{day.title}</Text>
         <Text style={styles.subtitle}>
           {day.subtitle} · {day.exercises.length} exercises
         </Text>
-        {day.id !== scheduled?.id && overrideId && !session && (
+        {offPlan && overrideId && !session && (
           <Pressable onPress={() => setOverrideId(null)}>
-            <Text style={styles.link}>Back to rest day</Text>
+            <Text style={styles.link}>{scheduled ? `Back to today’s ${scheduled.title}` : 'Back to rest day'}</Text>
           </Pressable>
+        )}
+        {offPlanWarning && (
+          <View style={styles.warnBox}>
+            <Text style={styles.warnText}>{offPlanWarning}</Text>
+          </View>
         )}
 
         {finished ? (
@@ -257,6 +299,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   secondaryText: { color: colors.primary, fontWeight: '600', fontSize: 15 },
+  catchUp: {
+    marginTop: space.lg,
+    backgroundColor: colors.card,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderColor: colors.focus,
+    padding: space.lg,
+  },
+  catchUpLabel: { fontSize: 13, fontWeight: '700', color: colors.focus, textTransform: 'uppercase', letterSpacing: 0.5 },
+  catchUpButtons: { flexDirection: 'row', gap: space.sm },
+  catchUpDo: { flex: 1, backgroundColor: colors.focus, borderColor: colors.focus },
+  catchUpSkip: { flex: 1, borderColor: colors.border },
+  offPlanLabel: { marginTop: space.lg, fontSize: 13, fontWeight: '700', color: colors.focus, textTransform: 'uppercase', letterSpacing: 0.5 },
+  warnBox: { marginTop: space.md, backgroundColor: colors.focusSoft, borderRadius: radius.md, padding: space.md },
+  warnText: { marginTop: space.sm, fontSize: 14, color: colors.text, lineHeight: 20 },
   nudge: {
     marginTop: space.xl,
     backgroundColor: colors.focusSoft,

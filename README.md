@@ -21,6 +21,11 @@ demo video. Everything is saved on your phone; there are no accounts.
 - **Move days**: Thursday is leg day by default; any workout can be moved to
   another day in the Week tab, with a warning if two sessions for the same
   muscles end up back to back.
+- **Catch up**: if you miss a planned workout, the next day offers it as a
+  catch-up (do it instead of that day's session, or skip it). Only the most
+  recent miss is offered, from the last 6 days, with a heads-up if it would
+  train the same muscles two days in a row. Missed days stay marked on the
+  heat map.
 - **Progress**: a heat map of the days you trained, sessions this week, week
   streak, and a weekly body-weight log with a chart (one weigh-in per week;
   logging again the same week replaces it).

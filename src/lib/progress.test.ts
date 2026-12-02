@@ -127,3 +127,46 @@ test('every exercise has start and end demo photos', async () => {
     }
   }
 });
+
+test('catch-up offers only the most recent missed workout, then expires', async () => {
+  const { findCatchUp, isMissed, recoveryWarning, canOfferToday } = await import('./catchUp.ts');
+  // 6 days: Mon legs, Tue push, Wed pull, Thu legs, Fri push, Sat rest, Sun pull.
+  const p6 = generatePlan({ experience: 'intermediate', daysPerWeek: 6, focus: 'overall' });
+  const start = '2026-11-30'; // Monday
+  const day = (wd: number) => p6.days.find((d) => d.weekday === wd)!;
+  const mon = new Date(2026, 10, 30);
+  const at = (i: number) => addDays(mon, i);
+  let log: WorkoutLog = finishSession({}, dateKey(at(0)), day(1), at(0)); // Mon done
+  // Tue missed -> offered on Wed
+  let c = findCatchUp(p6, start, log, {}, at(2));
+  assert.equal(c?.day.id, day(2).id);
+  assert.equal(c?.date, '2026-12-01');
+  // Tue and Wed missed -> only Wed offered on Thu (Tue expired)
+  c = findCatchUp(p6, start, log, {}, at(3));
+  assert.equal(c?.date, '2026-12-02');
+  // Dismissed -> nothing (older misses are not dug up)
+  assert.equal(findCatchUp(p6, start, log, { '2026-12-02': true }, at(3)), null);
+  // Made up on Thu -> nothing on Fri for Wed; Thu's own legs is now the miss
+  log = finishSession(log, dateKey(at(3)), day(3), at(3));
+  c = findCatchUp(p6, start, log, {}, at(4));
+  assert.equal(c?.day.id, day(4).id, 'the displaced Thursday workout is next');
+  // Missed days stay missed on the heat map even after a catch-up
+  assert.ok(isMissed(p6, start, log, '2026-12-02', '2026-12-05'));
+  assert.ok(!isMissed(p6, start, log, '2026-11-30', '2026-12-05'));
+  // Nothing before the plan started, nothing on rest days
+  assert.equal(findCatchUp(p6, '2026-12-05', log, {}, at(5)), null);
+  assert.ok(!isMissed(p6, start, log, '2026-12-05', '2026-12-07')); // Saturday rest
+  // Not offered once today's workout has begun
+  assert.ok(canOfferToday(log, at(4)));
+  const started = tapSet(log, dateKey(at(4)), day(5), day(5).exercises[0].exerciseId, 0);
+  assert.ok(!canOfferToday(started, at(4)));
+  // Recovery heads-up: legs on Wed when Thu is legs
+  assert.match(recoveryWarning(p6, start, {}, at(2), day(1)) ?? '', /Tomorrow/);
+  // ...and when yesterday trained the same muscles
+  assert.match(recoveryWarning(p6, start, log, at(4), day(3)) ?? '', /yesterday/); // Thu was the Wed pull catch-up
+  assert.equal(recoveryWarning(p6, start, {}, at(5), day(2)), null);
+  // Heat map shows missed
+  const cols = heatmap(log, at(4), 2, (k) => isMissed(p6, start, log, k, dateKey(at(4))));
+  assert.equal(cols[1][1].level, 'missed'); // Tue
+  assert.equal(cols[1][3].level, 'trained'); // Thu (catch-up done)
+});

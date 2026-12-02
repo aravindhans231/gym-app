@@ -96,7 +96,7 @@ export function weekStreak(log: WorkoutLog, target: number, today: Date): number
   return streak;
 }
 
-export type HeatLevel = 'future' | 'none' | 'started' | 'trained';
+export type HeatLevel = 'future' | 'none' | 'missed' | 'started' | 'trained';
 
 export interface HeatCell {
   date: DateKey;
@@ -108,7 +108,13 @@ export interface HeatCell {
  * Heat map grid: one column per week (oldest first), seven cells per column
  * (Monday at the top). The last column is the current week.
  */
-export function heatmap(log: WorkoutLog, today: Date, weeks: number): HeatCell[][] {
+export function heatmap(
+  log: WorkoutLog,
+  today: Date,
+  weeks: number,
+  /** Optional: true for past days whose planned workout wasn't done (see catchUp.isMissed). */
+  missed?: (key: DateKey) => boolean,
+): HeatCell[][] {
   const todayKey = dateKey(today);
   const firstMonday = addDays(weekStart(today), -7 * (weeks - 1));
   const cols: HeatCell[][] = [];
@@ -120,6 +126,7 @@ export function heatmap(log: WorkoutLog, today: Date, weeks: number): HeatCell[]
       if (key > todayKey) level = 'future';
       else if (isTrained(log, key)) level = 'trained';
       else if (setsDone(log[key] ?? null) > 0) level = 'started';
+      else if (missed?.(key)) level = 'missed';
       col.push({ date: key, level, isToday: key === todayKey });
     }
     cols.push(col);

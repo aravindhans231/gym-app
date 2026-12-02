@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { WeighIn } from './bodyweight';
+import type { Dismissed } from './catchUp';
 import { migrateWeekdays } from './planEngine';
 import type { Profile } from './types';
 import type { WorkoutLog } from './workoutLog';
@@ -11,6 +12,7 @@ export const STORAGE_KEYS = {
   profile: 'gymapp/profile/v1',
   workoutLog: 'gymapp/workout-log/v1', // sets ticked and finished sessions (heat map)
   bodyweight: 'gymapp/bodyweight/v1', // weekly weigh-ins (chart)
+  skippedCatchUps: 'gymapp/skipped-catch-ups/v1', // missed workouts the person chose not to make up
 } as const;
 
 async function readJson<T>(key: string): Promise<T | null> {
@@ -62,4 +64,13 @@ export async function loadWeighIns(): Promise<WeighIn[]> {
 
 export function saveWeighIns(list: WeighIn[]): Promise<void> {
   return writeJson(STORAGE_KEYS.bodyweight, list);
+}
+
+export async function loadDismissed(): Promise<Dismissed> {
+  const d = await readJson<Dismissed>(STORAGE_KEYS.skippedCatchUps);
+  return d && typeof d === 'object' && !Array.isArray(d) ? d : {};
+}
+
+export function saveDismissed(d: Dismissed): Promise<void> {
+  return writeJson(STORAGE_KEYS.skippedCatchUps, d);
 }

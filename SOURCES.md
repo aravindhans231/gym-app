@@ -56,6 +56,7 @@ https://www.betterhealth.vic.gov.au/health/HealthyLiving/Exercise-safety
 | Warm-up: 5–10 min easy cardio + dynamic moves, then 1–2 light sets of the first lift | General warm-up 5–10 min, dynamic stretching, then 1–2 light sets of 4–8 reps of the main lift | NSCA-Basics, HK-Warmup |
 | Stop an exercise that causes sharp or joint pain; see a physio/doctor | Avoid or modify exercise that causes pain; don't "work through" pain; at least 1–2 recovery days a week | BetterHealth |
 | Sessions for the same muscles are never on back-to-back days by default (leg day on Thursday where the split has one; the 6-day plan rests on Saturday); the Week screen warns if you move them next to each other | At least 48 h between resistance sessions for any single muscle group | ACSM-2011 |
+| Catch-up workouts warn when they would train the same muscles as yesterday's workout or tomorrow's | At least 48 h between resistance sessions for any single muscle group | ACSM-2011 |
 | Build gradually: no big jumps in volume | A dramatic increase in volume is not recommended; overload should rise gradually | ACSM-2009, NSCA-Basics |
 
 ## Demo videos

@@ -550,7 +550,7 @@ const UPPER: DayRegion[] = ['upper', 'push', 'pull'];
 const LOWER: DayRegion[] = ['lower', 'legs'];
 
 /** True when two sessions load the same main muscles. */
-function sameMuscles(a: DayRegion, b: DayRegion): boolean {
+export function sameMuscles(a: DayRegion, b: DayRegion): boolean {
   if (a === 'full' || b === 'full') return true;
   if (LOWER.includes(a) && LOWER.includes(b)) return true;
   if (a === b) return true;
