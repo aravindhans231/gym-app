@@ -115,3 +115,15 @@ test('one weigh-in per week, latest replaces earlier', () => {
   const r = chartRange(e);
   assert.ok(r.min < 79.5 && r.max > 81);
 });
+
+test('every exercise has start and end demo photos', async () => {
+  const fs = await import('node:fs');
+  const { EXERCISES } = await import('./exercises.ts');
+  const listing = fs.readFileSync(new URL('./demoImages.ts', import.meta.url), 'utf8');
+  for (const id of Object.keys(EXERCISES)) {
+    assert.ok(listing.includes(`'${id}':`), `${id} missing from demoImages.ts`);
+    for (const i of [0, 1]) {
+      assert.ok(fs.existsSync(new URL(`../../assets/exercises/${id}-${i}.jpg`, import.meta.url)), `${id}-${i}.jpg missing`);
+    }
+  }
+});

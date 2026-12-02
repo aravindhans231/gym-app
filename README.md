@@ -15,7 +15,12 @@ demo video. Everything is saved on your phone; there are no accounts.
 - **Today**: today's workout. Tap each set as you finish it; a rest timer
   starts on its own (rest times come from the plan). "Finish workout" marks
   the day as trained. On a rest day you can choose to do the next workout early.
-- **Watch demo**: every exercise opens a how-to video.
+- **Exercise cards**: a short looping demo (start and end position) right on
+  the card, a small body diagram showing the muscle worked, and a link to a
+  full how-to video.
+- **Move days**: Thursday is leg day by default; any workout can be moved to
+  another day in the Week tab, with a warning if two sessions for the same
+  muscles end up back to back.
 - **Progress**: a heat map of the days you trained, sessions this week, week
   streak, and a weekly body-weight log with a chart (one weigh-in per week;
   logging again the same week replaces it).

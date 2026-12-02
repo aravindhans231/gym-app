@@ -16,6 +16,11 @@ basics.
 Medicine & Science in Sports & Exercise 2009;41(3):687–708. doi:10.1249/MSS.0b013e3181915670.
 https://pubmed.ncbi.nlm.nih.gov/19204579/
 
+**[ACSM-2011]** Garber CE, Blissmer B, Deschenes MR, et al. *Quantity and Quality of Exercise for Developing and
+Maintaining Cardiorespiratory, Musculoskeletal, and Neuromotor Fitness in Apparently Healthy Adults.* American
+College of Sports Medicine position stand. Medicine & Science in Sports & Exercise 2011;43(7):1334–1359.
+doi:10.1249/MSS.0b013e318213fefb. https://pubmed.ncbi.nlm.nih.gov/21694556/
+
 **[ACSM-2026]** American College of Sports Medicine position stand. *Resistance training prescription for muscle
 function, hypertrophy, and physical performance in healthy adults: an overview of reviews.* Medicine & Science in
 Sports & Exercise, 2026. Infographic: https://acsm.org/wp-content/uploads/2026/03/Resistance-Training-Position-Stand-infographic.pdf
@@ -50,6 +55,7 @@ https://www.betterhealth.vic.gov.au/health/HealthyLiving/Exercise-safety
 | Days per week: beginners are told 2–3 days is the recommended start | Novice 2–3 d/wk, intermediate 3–4, advanced 4–5 | ACSM-2009 |
 | Warm-up: 5–10 min easy cardio + dynamic moves, then 1–2 light sets of the first lift | General warm-up 5–10 min, dynamic stretching, then 1–2 light sets of 4–8 reps of the main lift | NSCA-Basics, HK-Warmup |
 | Stop an exercise that causes sharp or joint pain; see a physio/doctor | Avoid or modify exercise that causes pain; don't "work through" pain; at least 1–2 recovery days a week | BetterHealth |
+| Sessions for the same muscles are never on back-to-back days by default (leg day on Thursday where the split has one); the Week screen warns if you move them next to each other | At least 48 h between resistance sessions for any single muscle group | ACSM-2011 |
 | Build gradually: no big jumps in volume | A dramatic increase in volume is not recommended; overload should rise gradually | ACSM-2009, NSCA-Basics |
 
 ## Demo videos
@@ -60,6 +66,21 @@ channel). Where possible, videos come from coaching and rehab channels such as
 E3 Rehab, Jeff Nippard, Barbell Logic, OPEX Fitness, BarBend and PureGym.
 Videos can be removed by their owners, so run `npm run check-videos` from time
 to time to find any that have gone.
+
+## Demo photos and muscle diagrams
+
+Each exercise card shows a short loop of the start and end position
+(`src/lib/demoImages.ts`, `assets/exercises/`). The photos come from the
+[Free Exercise DB](https://github.com/yuhonas/free-exercise-db), which is
+released into the public domain under the Unlicense. A few are the closest
+match in that set rather than the exact variant: Bulgarian split squat uses
+the rear-foot-elevated barbell squat, cable lateral raise the seated two-arm
+cable version, hanging knee raise the hanging leg raise, and hip abduction
+the thigh abductor machine.
+
+The small body diagram next to each exercise name is drawn in the app
+(`src/components/MuscleMap.tsx`): the main muscle is dark orange, helpers
+light orange.
 
 ## Not medical advice
 

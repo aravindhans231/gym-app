@@ -3,14 +3,16 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ExerciseCard } from '../../components/ExerciseCard';
-import { describeAnswers, isoWeekday } from '../../lib/planEngine';
+import { backToBackConflicts, describeAnswers, isLegDay, isoWeekday } from '../../lib/planEngine';
+import type { Weekday } from '../../lib/types';
 import { useProfile } from '../../state/ProfileContext';
 import { colors, radius, space } from '../../theme';
 
 const WEEKDAY_NAMES = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const FULL_NAMES = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 export default function PlanScreen() {
-  const { profile, reset } = useProfile();
+  const { profile, reset, moveDay } = useProfile();
   const { fresh } = useLocalSearchParams<{ fresh?: string }>();
   const todayWd = isoWeekday(new Date());
   const [open, setOpen] = useState<string | null>(
@@ -19,12 +21,22 @@ export default function PlanScreen() {
 
   if (!profile) return null;
   const { plan, answers } = profile;
+  const conflicts = backToBackConflicts(plan);
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
       {fresh && <Text style={styles.ready}>Your plan is ready</Text>}
       <Text style={styles.summary}>{plan.summary}</Text>
       <Text style={styles.answers}>{describeAnswers(answers)}</Text>
+      <Text style={styles.moveHint}>Tap a day to see its exercises or move it to another day.</Text>
+      {conflicts.map(({ first, second }) => (
+        <View key={first.id} style={styles.warning}>
+          <Text style={styles.warningText}>
+            {first.title} ({FULL_NAMES[first.weekday]}) and {second.title} ({FULL_NAMES[second.weekday]}) train the same
+            muscles on back-to-back days. Muscles need about 48 hours to recover, so try to leave a day between them.
+          </Text>
+        </View>
+      ))}
 
       <View style={styles.days}>
         {[1, 2, 3, 4, 5, 6, 7].map((wd) => {
@@ -43,7 +55,14 @@ export default function PlanScreen() {
               <Pressable style={styles.dayRow} onPress={() => setOpen(isOpen ? null : day.id)}>
                 <Text style={[styles.dayName, wd === todayWd && { color: colors.primary }]}>{WEEKDAY_NAMES[wd]}</Text>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.dayTitle}>{day.title}</Text>
+                  <View style={styles.titleRow}>
+                    <Text style={styles.dayTitle}>{day.title}</Text>
+                    {isLegDay(day) && (
+                      <View style={styles.legBadge}>
+                        <Text style={styles.legBadgeText}>Leg day</Text>
+                      </View>
+                    )}
+                  </View>
                   <Text style={styles.daySub}>
                     {day.subtitle} · {day.exercises.length} exercises
                   </Text>
@@ -52,6 +71,30 @@ export default function PlanScreen() {
               </Pressable>
               {isOpen && (
                 <View style={styles.exercises}>
+                  <View style={styles.mover}>
+                    <Text style={styles.moverLabel}>Train this on</Text>
+                    <View style={styles.moverRow}>
+                      {[1, 2, 3, 4, 5, 6, 7].map((target) => {
+                        const selected = target === day.weekday;
+                        const taken = plan.days.find((d) => d.weekday === target && d.id !== day.id);
+                        return (
+                          <Pressable
+                            key={target}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected }}
+                            accessibilityLabel={`Move ${day.title} to ${FULL_NAMES[target]}${taken ? `, swaps with ${taken.title}` : ''}`}
+                            onPress={() => moveDay(day.id, target as Weekday)}
+                            style={[styles.moverChip, taken && styles.moverChipTaken, selected && styles.moverChipOn]}
+                          >
+                            <Text style={[styles.moverChipText, selected && styles.moverChipTextOn]}>
+                              {WEEKDAY_NAMES[target].slice(0, 2)}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                    <Text style={styles.moverHint}>Picking a day that already has a workout swaps the two.</Text>
+                  </View>
                   {day.exercises.map((e, i) => (
                     <ExerciseCard key={e.exerciseId} item={e} index={i} />
                   ))}
@@ -94,6 +137,36 @@ const styles = StyleSheet.create({
   ready: { color: colors.primary, fontWeight: '700', fontSize: 15, marginBottom: space.xs },
   summary: { fontSize: 22, fontWeight: '700', color: colors.text },
   answers: { color: colors.muted, fontSize: 14, marginTop: space.xs },
+  moveHint: { color: colors.muted, fontSize: 13, marginTop: space.sm },
+  warning: { marginTop: space.md, backgroundColor: colors.focusSoft, borderRadius: radius.md, padding: space.md },
+  warningText: { color: colors.text, fontSize: 14, lineHeight: 20 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
+  legBadge: { backgroundColor: colors.successSoft, borderRadius: radius.sm, paddingHorizontal: space.sm, paddingVertical: 1 },
+  legBadgeText: { color: colors.success, fontSize: 12, fontWeight: '700' },
+  mover: {
+    backgroundColor: colors.card,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: space.md,
+    gap: space.sm,
+  },
+  moverLabel: { fontSize: 14, fontWeight: '600', color: colors.text },
+  moverRow: { flexDirection: 'row', gap: 6 },
+  moverChip: {
+    flex: 1,
+    minHeight: 40,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  moverChipTaken: { backgroundColor: colors.primarySoft, borderColor: colors.primarySoft },
+  moverChipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  moverChipText: { fontSize: 13, fontWeight: '600', color: colors.text },
+  moverChipTextOn: { color: colors.primaryText },
+  moverHint: { fontSize: 12, color: colors.muted },
   days: { marginTop: space.lg, gap: space.sm },
   dayBlock: { gap: space.sm },
   dayRow: {

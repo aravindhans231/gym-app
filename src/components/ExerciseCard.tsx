@@ -2,6 +2,8 @@ import { Link } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { getExercise } from '../lib/exercises';
+import { DemoLoop } from './DemoLoop';
+import { MUSCLE_LABEL, MuscleMap } from './MuscleMap';
 import type { PlannedExercise } from '../lib/types';
 import { colors, radius, space } from '../theme';
 
@@ -33,13 +35,21 @@ export function ExerciseCard({ item, index, setsDone, onTapSet }: Props) {
           <Text style={styles.prescription}>
             {item.sets} sets × {item.reps} · {formatRest(item.restSeconds)}
           </Text>
-        </View>
-        {item.isFocus && (
-          <View style={styles.focusBadge}>
-            <Text style={styles.focusText}>Focus</Text>
+          <View style={styles.tags}>
+            <Text style={styles.muscle}>{MUSCLE_LABEL[ex.primary]}</Text>
+            {ex.secondary.length > 0 && (
+              <Text style={styles.muscleSecondary}>+ {ex.secondary.map((m) => MUSCLE_LABEL[m]).join(', ')}</Text>
+            )}
+            {item.isFocus && (
+              <View style={styles.focusBadge}>
+                <Text style={styles.focusText}>Focus</Text>
+              </View>
+            )}
           </View>
-        )}
+        </View>
+        <MuscleMap primary={ex.primary} secondary={ex.secondary} size={76} />
       </View>
+      <DemoLoop exerciseId={item.exerciseId} name={item.name} />
       <Text style={styles.cue}>{item.cue}</Text>
       {tracking && (
         <View style={styles.sets}>
@@ -67,10 +77,10 @@ export function ExerciseCard({ item, index, setsDone, onTapSet }: Props) {
         <Pressable
           accessibilityRole="link"
           accessibilityLabel={`Watch how to do ${item.name}`}
-          style={({ pressed }) => [styles.videoButton, pressed && { opacity: 0.7 }]}
+          style={styles.videoButton}
         >
           <Text style={styles.videoIcon}>▶</Text>
-          <Text style={styles.videoText}>Watch demo</Text>
+          <Text style={styles.videoText}>Full video</Text>
           <Text style={styles.videoChannel} numberOfLines={1}>
             {ex.videoChannel}
           </Text>
@@ -121,6 +131,9 @@ const styles = StyleSheet.create({
   name: { fontSize: 17, fontWeight: '600', color: colors.text },
   prescription: { marginTop: 2, fontSize: 15, color: colors.text },
   cue: { fontSize: 14, color: colors.muted, lineHeight: 20 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 4 },
+  muscle: { fontSize: 13, fontWeight: '700', color: colors.focus },
+  muscleSecondary: { fontSize: 13, color: colors.muted },
   focusBadge: {
     backgroundColor: colors.focusSoft,
     borderRadius: radius.sm,
