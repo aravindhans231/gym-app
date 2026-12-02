@@ -41,3 +41,6 @@ yarn-error.*
 /android
 dist-web/
 dist-preview/
+
+# Built web app for GitHub Pages includes bundled assets under node_modules
+!/docs/assets/node_modules/

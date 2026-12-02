@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Gym Plan",
+    "name": "11:11 Fitness",
     "slug": "gym-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -16,10 +16,18 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.aravindhans231.gymplan",
+      "permissions": [
+        "android.permission.SCHEDULE_EXACT_ALARM"
+      ]
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "name": "11:11 Fitness",
+      "shortName": "11:11 Fitness",
+      "themeColor": "#1F6FEB",
+      "backgroundColor": "#F6F7F9"
     },
     "plugins": [
       [
@@ -28,6 +36,13 @@
           "asyncRoutes": {
             "web": false
           }
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#1F6FEB"
         }
       ]
     ],

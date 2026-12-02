@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { WeighIn } from './bodyweight';
 import type { Dismissed } from './catchUp';
+import { DEFAULT_REMINDER, isValidReminder, type ReminderSettings } from './reminders';
 import { migrateWeekdays } from './planEngine';
 import type { Profile } from './types';
 import type { WorkoutLog } from './workoutLog';
@@ -13,6 +14,7 @@ export const STORAGE_KEYS = {
   workoutLog: 'gymapp/workout-log/v1', // sets ticked and finished sessions (heat map)
   bodyweight: 'gymapp/bodyweight/v1', // weekly weigh-ins (chart)
   skippedCatchUps: 'gymapp/skipped-catch-ups/v1', // missed workouts the person chose not to make up
+  reminders: 'gymapp/reminders/v1', // gym reminder time and on/off
 } as const;
 
 async function readJson<T>(key: string): Promise<T | null> {
@@ -73,4 +75,31 @@ export async function loadDismissed(): Promise<Dismissed> {
 
 export function saveDismissed(d: Dismissed): Promise<void> {
   return writeJson(STORAGE_KEYS.skippedCatchUps, d);
+}
+
+export async function loadReminder(): Promise<ReminderSettings> {
+  const r = await readJson<ReminderSettings>(STORAGE_KEYS.reminders);
+  return isValidReminder(r) ? r : DEFAULT_REMINDER;
+}
+
+export function saveReminder(r: ReminderSettings): Promise<void> {
+  return writeJson(STORAGE_KEYS.reminders, r);
+}
+
+/** Everything the app has saved, keyed by storage key, for a backup file. */
+export async function exportAll(): Promise<Record<string, unknown>> {
+  const out: Record<string, unknown> = {};
+  for (const key of Object.values(STORAGE_KEYS)) {
+    const v = await readJson<unknown>(key);
+    if (v !== null) out[key] = v;
+  }
+  return out;
+}
+
+/** Replaces saved data with a backup's. Keys missing from the backup are cleared. */
+export async function importAll(data: Record<string, unknown>): Promise<void> {
+  for (const key of Object.values(STORAGE_KEYS)) {
+    if (key in data) await AsyncStorage.setItem(key, JSON.stringify(data[key]));
+    else await AsyncStorage.removeItem(key);
+  }
 }
