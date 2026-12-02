@@ -114,7 +114,7 @@ export function googleCalendarUrl(
   const params = new URLSearchParams({
     action: 'TEMPLATE',
     text: 'Gym time 💪',
-    details: 'Your workout for today is in the Gym Plan app.',
+    details: 'Your workout for today is in the 11:11 Fitness app.',
     dates: `${stamp(first, settings.hour, settings.minute)}/${stamp(end, endHour, settings.minute)}`,
     recur: `RRULE:FREQ=WEEKLY;BYDAY=${byDay}`,
   });

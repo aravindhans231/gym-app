@@ -1,7 +1,7 @@
 {
   "id": "/gym-app/",
-  "name": "Gym Plan",
-  "short_name": "Gym Plan",
+  "name": "11:11 Fitness",
+  "short_name": "11:11 Fitness",
   "description": "Your weekly gym plan, today’s workout and progress.",
   "start_url": "/gym-app/",
   "scope": "/gym-app/",

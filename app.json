@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Gym Plan",
+    "name": "11:11 Fitness",
     "slug": "gym-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -24,8 +24,8 @@
     },
     "web": {
       "favicon": "./assets/favicon.png",
-      "name": "Gym Plan",
-      "shortName": "Gym Plan",
+      "name": "11:11 Fitness",
+      "shortName": "11:11 Fitness",
       "themeColor": "#1F6FEB",
       "backgroundColor": "#F6F7F9"
     },

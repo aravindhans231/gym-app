@@ -1,4 +1,4 @@
-# Gym Plan
+# 11:11 Fitness
 
 A phone app (iOS and Android) that asks three quick questions and builds a
 weekly gym plan for you, then shows what to do today. Each exercise has a

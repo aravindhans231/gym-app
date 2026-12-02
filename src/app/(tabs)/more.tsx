@@ -146,7 +146,7 @@ function InstallSection() {
       ) : (
         <>
           <Text style={styles.body}>
-            Install Gym Plan so it opens from its own icon like any other app and works without internet.
+            Install 11:11 Fitness so it opens from its own icon like any other app and works without internet.
           </Text>
           {canPrompt ? (
             <Pressable style={styles.primaryBtn} onPress={() => promptInstall()}>

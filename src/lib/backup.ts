@@ -19,7 +19,7 @@ export function makeBackup(data: Record<string, unknown>, now: Date): BackupFile
 
 export function backupFileName(now: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
-  return `gym-plan-backup-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}.json`;
+  return `1111-fitness-backup-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}.json`;
 }
 
 export type ParseResult = { ok: true; backup: BackupFile } | { ok: false; error: string };
@@ -30,11 +30,11 @@ export function parseBackup(text: string, knownKeys: readonly string[]): ParseRe
   try {
     raw = JSON.parse(text);
   } catch {
-    return { ok: false, error: "This isn't a Gym Plan backup file." };
+    return { ok: false, error: "This isn't an 11:11 Fitness backup file." };
   }
   const b = raw as Partial<BackupFile>;
   if (!b || typeof b !== 'object' || b.app !== BACKUP_APP || typeof b.data !== 'object' || b.data === null) {
-    return { ok: false, error: "This isn't a Gym Plan backup file." };
+    return { ok: false, error: "This isn't an 11:11 Fitness backup file." };
   }
   if (b.version !== BACKUP_VERSION) {
     return { ok: false, error: 'This backup was made by a newer version of the app. Update the app and try again.' };
