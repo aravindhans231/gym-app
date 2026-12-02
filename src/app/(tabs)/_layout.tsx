@@ -32,8 +32,18 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="today" options={{ title: 'Today', tabBarIcon: icon('barbell-outline', 'barbell') }} />
-      <Tabs.Screen name="plan" options={{ title: 'Week', headerTitle: 'Your week', tabBarIcon: icon('calendar-outline', 'calendar') }} />
-      <Tabs.Screen name="progress" options={{ title: 'Progress', tabBarIcon: icon('stats-chart-outline', 'stats-chart') }} />
+      <Tabs.Screen
+        name="plan"
+        options={{ title: 'Week', headerTitle: 'Your week', tabBarIcon: icon('calendar-outline', 'calendar') }}
+      />
+      <Tabs.Screen
+        name="progress"
+        options={{ title: 'Progress', tabBarIcon: icon('stats-chart-outline', 'stats-chart') }}
+      />
+      <Tabs.Screen
+        name="more"
+        options={{ title: 'More', headerTitle: 'Reminders and backup', tabBarIcon: icon('alarm-outline', 'alarm') }}
+      />
     </Tabs>
   );
 }

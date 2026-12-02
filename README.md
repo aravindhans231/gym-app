@@ -29,6 +29,26 @@ demo video. Everything is saved on your phone; there are no accounts.
 - **Progress**: a heat map of the days you trained, sessions this week, week
   streak, and a weekly body-weight log with a chart (one weigh-in per week;
   logging again the same week replaces it).
+- **Gym reminder** (More tab): pick a time; you're reminded on your training
+  days. The phone app build schedules real notifications that ring like an
+  alarm and follow the plan when days move. The web app adds a repeating
+  event to Google Calendar instead (a web app can't ring while it's closed).
+- **Backup** (More tab): save everything to one file and restore it on a new
+  phone. There's no login; data stays on the phone.
+
+## Install it on an Android phone (no computer needed)
+
+Open **https://aravindhans231.github.io/gym-app/** in Chrome, then tap
+**Install app** in the More tab (or Chrome's ⋮ menu → *Add to Home screen* →
+*Install*). It gets its own icon, opens full screen and works offline.
+Rebuild with `node scripts/build-pwa.mjs` (writes `docs/`, which GitHub Pages
+serves). App icons come from `python3 scripts/make-icons.py`.
+
+## Build a real Android app (APK)
+
+Needs a free Expo account. `npx eas-cli@latest build -p android --profile preview`
+builds an APK in Expo's cloud (see `eas.json`); open the link it prints on the
+phone to install. This build rings reminders through the phone's alarm system.
 
 ## Try it without installing anything
 
