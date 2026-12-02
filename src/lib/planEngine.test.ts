@@ -6,6 +6,7 @@ import {
   backToBackConflicts,
   generatePlan,
   isLegDay,
+  migrateWeekdays,
   moveDay,
   nextWorkout,
   workoutForDate,
@@ -158,4 +159,31 @@ test('moving a session swaps with whatever is on that day', () => {
   // Lower on Tue and Wed is flagged.
   const wed = moveDay(plan, thu.id, 3);
   assert.equal(backToBackConflicts(wed).length, 1);
+});
+
+test('6 days: legs on Thursday, Saturday is the only rest day', () => {
+  const plan = generatePlan({ experience: 'intermediate', daysPerWeek: 6, focus: 'overall' });
+  assert.deepEqual(plan.days.map((d) => d.weekday), [1, 2, 3, 4, 5, 7]);
+  assert.ok(isLegDay(plan.days.find((d) => d.weekday === 4)!));
+  assert.ok(plan.notes.some((n) => n.includes('6 days')));
+});
+
+test('plans saved with the old default days move to the new ones; rearranged plans do not', () => {
+  const answers = { experience: 'beginner', daysPerWeek: 6, focus: 'arms' } as const;
+  const fresh = generatePlan(answers);
+  // Rebuild what the old version saved: day-1..day-6 on Mon..Sat, no region.
+  const oldPlan = {
+    ...fresh,
+    days: [...fresh.days]
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((d) => ({ ...d, region: undefined, weekday: Number(d.id.slice(4)) as 1 | 2 | 3 | 4 | 5 | 6 })),
+  };
+  const migrated = migrateWeekdays(oldPlan, answers);
+  assert.deepEqual(migrated.days.map((d) => d.weekday), [1, 2, 3, 4, 5, 7]);
+  assert.ok(isLegDay(migrated.days.find((d) => d.weekday === 4)!));
+  assert.equal(migrateWeekdays(migrated, answers), migrated, 'runs once');
+  const v2 = { ...fresh, days: fresh.days.map((d) => ({ ...d, weekday: ([2, 3, 4, 5, 6, 1] as const)[Number(d.id.slice(4)) - 1] })) };
+  assert.deepEqual(migrateWeekdays(v2, answers).days.map((d) => d.weekday), [1, 2, 3, 4, 5, 7]);
+  const moved = moveDay(oldPlan, 'day-1', 7);
+  assert.equal(migrateWeekdays(moved, answers), moved, 'leaves rearranged plans alone');
 });

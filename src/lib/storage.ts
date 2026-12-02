@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { WeighIn } from './bodyweight';
+import { migrateWeekdays } from './planEngine';
 import type { Profile } from './types';
 import type { WorkoutLog } from './workoutLog';
 
@@ -34,7 +35,7 @@ export async function loadProfile(): Promise<Profile | null> {
   const p = await readJson<Profile>(STORAGE_KEYS.profile);
   // Ignore anything saved in a shape this version doesn't understand.
   if (!p || p.plan?.version !== 1) return null;
-  return p;
+  return { ...p, plan: migrateWeekdays(p.plan, p.answers) };
 }
 
 export function saveProfile(profile: Profile): Promise<void> {

@@ -22,9 +22,9 @@ const EXPERIENCE: Option<Experience>[] = [
 const DAYS: Option<DaysPerWeek>[] = [
   { value: 2, label: '2 days', detail: 'Full body, twice a week.' },
   { value: 3, label: '3 days', detail: 'Full body, three times a week. Great starting point.' },
-  { value: 4, label: '4 days', detail: 'Upper body and lower body, twice each.' },
+  { value: 4, label: '4 days', detail: 'Upper body and lower body, twice each. Leg day Thursday.' },
   { value: 5, label: '5 days', detail: 'Upper / lower plus push, pull and legs.' },
-  { value: 6, label: '6 days', detail: 'Push, pull and legs, twice each.' },
+  { value: 6, label: '6 days', detail: 'Push, pull and legs, twice each. Saturday off.' },
 ];
 
 const FOCUS: Option<Focus>[] = [

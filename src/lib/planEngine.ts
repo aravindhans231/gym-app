@@ -229,8 +229,8 @@ function chooseSplit(days: QuizAnswers['daysPerWeek']): Split {
           { template: 'pull', variantOffset: 1, titleSuffix: ' B' },
           { template: 'legs', variantOffset: 1, titleSuffix: ' B' },
         ],
-        // Tue push, Wed pull, Thu legs (leg day), Fri push, Sat pull, Mon legs.
-        weekdays: [2, 3, 4, 5, 6, 1],
+        // Saturday is the rest day: Mon legs, Tue push, Wed pull, Thu legs (leg day), Fri push, Sun pull.
+        weekdays: [2, 3, 4, 5, 7, 1],
       };
   }
 }
@@ -245,7 +245,7 @@ export const WEEKDAY_PATTERNS: Record<QuizAnswers['daysPerWeek'], Weekday[]> = {
   3: [1, 3, 5], // Mon, Wed, Fri
   4: [1, 2, 4, 5], // Mon, Tue, Thu, Fri
   5: [1, 2, 3, 4, 6], // Mon, Tue, Wed, Thu, Sat
-  6: [1, 2, 3, 4, 5, 6], // Mon–Sat
+  6: [1, 2, 3, 4, 5, 7], // Sun–Fri, Saturday off
 };
 
 /** How many base exercises a day gets before focus extras. */
@@ -472,8 +472,16 @@ export function generatePlan(answers: QuizAnswers): WeeklyPlan {
   if (answers.experience === 'beginner') {
     notes.push('Start light for the first two weeks while you learn each movement.');
     if (answers.daysPerWeek >= 5) {
-      notes.push('5–6 days is a lot when you are starting out. If you feel run down, drop to 3–4 days.');
+      // [ACSM-2009] novices: 2–3 days a week.
+      notes.push(
+        `${answers.daysPerWeek} days is a lot when you are starting out: guidelines suggest 2–3 days for beginners. Each muscle still gets 2+ days of rest between sessions, but if you feel run down or sore for days, drop to 3–4 days.`,
+      );
     }
+  } else if (answers.daysPerWeek === 6) {
+    // [ACSM-2009] suggests 3–4 days for intermediate and 4–5 for advanced lifters.
+    notes.push(
+      '6 days is more than the 4–5 days guidelines suggest even for experienced lifters. Each muscle still gets about 72 hours between sessions, but if you feel run down or your lifts stall, drop to 4–5 days.',
+    );
   }
   if (answers.focus !== 'overall') {
     const extraSets = days
@@ -581,4 +589,37 @@ export function backToBackConflicts(plan: WeeklyPlan): { first: WorkoutDay; seco
     if (second && plan.days.length < 7 && sameMuscles(dayRegion(first), dayRegion(second))) out.push({ first, second });
   }
   return out;
+}
+
+/** Default weekdays from earlier versions of the app (by day index, day-1 first). */
+const OLD_DEFAULT_WEEKDAYS: Record<QuizAnswers['daysPerWeek'], Weekday[][]> = {
+  2: [],
+  3: [],
+  4: [[1, 2, 4, 5]],
+  5: [[1, 2, 3, 5, 6]],
+  6: [
+    [1, 2, 3, 4, 5, 6],
+    [2, 3, 4, 5, 6, 1], // leg day Thursday but rest on Sunday
+  ],
+};
+
+/**
+ * Plans saved with the old default days (nobody moved anything) get the new
+ * defaults: leg day on Thursday, and Saturday off in the 6-day plan. Plans the
+ * person rearranged themselves are left alone.
+ */
+export function migrateWeekdays(plan: WeeklyPlan, answers: QuizAnswers): WeeklyPlan {
+  const byIndex = (id: string) => Number(id.replace('day-', '')) - 1;
+  const untouched = OLD_DEFAULT_WEEKDAYS[answers.daysPerWeek].some(
+    (old) => plan.days.length === old.length && plan.days.every((d) => old[byIndex(d.id)] === d.weekday),
+  );
+  if (!untouched) return plan;
+  const fresh = generatePlan(answers);
+  const days = plan.days
+    .map((d) => {
+      const f = fresh.days.find((x) => x.id === d.id);
+      return f ? { ...d, weekday: f.weekday, region: f.region } : d;
+    })
+    .sort((a, b) => a.weekday - b.weekday);
+  return { ...plan, days };
 }

@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ExerciseCard } from '../../components/ExerciseCard';
 import { backToBackConflicts, describeAnswers, isLegDay, isoWeekday } from '../../lib/planEngine';
-import type { Weekday } from '../../lib/types';
+import type { DaysPerWeek, Weekday } from '../../lib/types';
 import { useProfile } from '../../state/ProfileContext';
 import { colors, radius, space } from '../../theme';
 
@@ -12,7 +12,7 @@ const WEEKDAY_NAMES = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const FULL_NAMES = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 export default function PlanScreen() {
-  const { profile, reset, moveDay } = useProfile();
+  const { profile, reset, moveDay, createPlan } = useProfile();
   const { fresh } = useLocalSearchParams<{ fresh?: string }>();
   const todayWd = isoWeekday(new Date());
   const [open, setOpen] = useState<string | null>(
@@ -28,6 +28,24 @@ export default function PlanScreen() {
       {fresh && <Text style={styles.ready}>Your plan is ready</Text>}
       <Text style={styles.summary}>{plan.summary}</Text>
       <Text style={styles.answers}>{describeAnswers(answers)}</Text>
+      <View style={styles.countRow}>
+        <Text style={styles.countLabel}>Days a week</Text>
+        {([2, 3, 4, 5, 6] as DaysPerWeek[]).map((n) => {
+          const on = n === answers.daysPerWeek;
+          return (
+            <Pressable
+              key={n}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={`${n} training days a week`}
+              onPress={() => !on && createPlan({ ...answers, daysPerWeek: n })}
+              style={[styles.countChip, on && styles.moverChipOn]}
+            >
+              <Text style={[styles.moverChipText, on && styles.moverChipTextOn]}>{n}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
       <Text style={styles.moveHint}>Tap a day to see its exercises or move it to another day.</Text>
       {conflicts.map(({ first, second }) => (
         <View key={first.id} style={styles.warning}>
@@ -137,6 +155,17 @@ const styles = StyleSheet.create({
   ready: { color: colors.primary, fontWeight: '700', fontSize: 15, marginBottom: space.xs },
   summary: { fontSize: 22, fontWeight: '700', color: colors.text },
   answers: { color: colors.muted, fontSize: 14, marginTop: space.xs },
+  countRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: space.md },
+  countLabel: { fontSize: 14, fontWeight: '600', color: colors.text, marginRight: space.xs },
+  countChip: {
+    width: 40,
+    height: 36,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   moveHint: { color: colors.muted, fontSize: 13, marginTop: space.sm },
   warning: { marginTop: space.md, backgroundColor: colors.focusSoft, borderRadius: radius.md, padding: space.md },
   warningText: { color: colors.text, fontSize: 14, lineHeight: 20 },

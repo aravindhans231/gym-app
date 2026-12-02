@@ -52,10 +52,10 @@ https://www.betterhealth.vic.gov.au/health/HealthyLiving/Exercise-safety
 | Rest 2–3 min on main lifts, 1–2 min on accessories | At least 2–3 min for core heavy lifts, 1–2 min for assistance work | ACSM-2009 |
 | Focus area gets about 10+ hard sets a week (tested for everyone past beginner) | Hypertrophy improves with ≥10 sets per muscle per week (dose-response) | ACSM-2026, Schoenfeld-2017 |
 | Progress when you beat the top of the rep range by 1–2 reps two workouts in a row; add about 2–10% | 2–10% load increase when 1–2 reps over target on two consecutive sessions | ACSM-2009 |
-| Days per week: beginners are told 2–3 days is the recommended start | Novice 2–3 d/wk, intermediate 3–4, advanced 4–5 | ACSM-2009 |
+| Days per week: beginners are told 2–3 days is the recommended start; 6-day plans (any level) carry a note that this is above the 4–5 days suggested for advanced lifters | Novice 2–3 d/wk, intermediate 3–4, advanced 4–5 | ACSM-2009 |
 | Warm-up: 5–10 min easy cardio + dynamic moves, then 1–2 light sets of the first lift | General warm-up 5–10 min, dynamic stretching, then 1–2 light sets of 4–8 reps of the main lift | NSCA-Basics, HK-Warmup |
 | Stop an exercise that causes sharp or joint pain; see a physio/doctor | Avoid or modify exercise that causes pain; don't "work through" pain; at least 1–2 recovery days a week | BetterHealth |
-| Sessions for the same muscles are never on back-to-back days by default (leg day on Thursday where the split has one); the Week screen warns if you move them next to each other | At least 48 h between resistance sessions for any single muscle group | ACSM-2011 |
+| Sessions for the same muscles are never on back-to-back days by default (leg day on Thursday where the split has one; the 6-day plan rests on Saturday); the Week screen warns if you move them next to each other | At least 48 h between resistance sessions for any single muscle group | ACSM-2011 |
 | Build gradually: no big jumps in volume | A dramatic increase in volume is not recommended; overload should rise gradually | ACSM-2009, NSCA-Basics |
 
 ## Demo videos
